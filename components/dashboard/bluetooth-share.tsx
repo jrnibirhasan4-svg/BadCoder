@@ -154,11 +154,12 @@ export default function BluetoothShare() {
       {!agentReady && <section className="card space-y-3 p-5">
         <h2 className="font-bold">First-time setup</h2>
         <ol className="list-decimal space-y-2 pl-5 text-sm leading-6 text-muted">
-          <li>দুইটি Windows PC-তে BAD CODER Bluetooth Companion install করতে হবে।</li>
-          <li>দুই PC-তেই Bluetooth চালু করে Companion App open রাখুন।</li>
-          <li>এই পেজ refresh করে Companion status check করুন।</li>
+          <li><a className="font-semibold text-brand underline" href="https://github.com/jrnibirhasan4-svg/BadCoder/actions/runs/48371664826" target="_blank" rel="noreferrer">Download Windows Companion ZIP</a> — Actions পেজের Artifacts থেকে ZIP নামান।</li>
+          <li>ZIP extract করে দুই PC-তেই <strong>BadCoder.BluetoothCompanion.exe</strong> চালু করুন। এটি self-contained; আলাদা .NET install লাগবে না।</li>
+          <li>দুই PC-তেই Bluetooth On রাখুন। Windows Firewall prompt এলে Private network access দিন।</li>
+          <li>এই পেজ refresh করে Companion status check করুন, তারপর Scan করে অন্য PC-তে Connect করুন।</li>
         </ol>
-        <p className="text-xs text-muted">Companion installer এখনো প্রস্তুত নয়; তাই এই মুহূর্তে Bluetooth connection চালু হবে না।</p>
+        <p className="text-xs text-muted">এটি unsigned test build, installer নয়। প্রথমে দুইটি Windows PC-তে বাস্তব Bluetooth test করা বাকি।</p>
       </section>}
 
       {agentReady && !connected && <section className="card space-y-4 p-5">
