@@ -22,6 +22,12 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
     policy.WithOrigins(allowedOrigins.ToArray()).AllowAnyHeader().AllowAnyMethod()));
 
 var app = builder.Build();
+app.Use(async (context, next) =>
+{
+    if (context.Request.Headers.ContainsKey("Access-Control-Request-Private-Network"))
+        context.Response.Headers["Access-Control-Allow-Private-Network"] = "true";
+    await next();
+});
 app.UseCors();
 app.UseWebSockets();
 
@@ -224,7 +230,7 @@ sealed class BluetoothBridge
                 if (length == 0 || length > 65536) throw new InvalidDataException("Invalid Bluetooth message size.");
                 var loaded = await _reader.LoadAsync(length).AsTask(cancellationToken);
                 if (loaded != length) break;
-                var bytes = new byte[length];
+                var bytes = new byte[checked((int)length)];
                 _reader.ReadBytes(bytes);
                 var message = Encoding.UTF8.GetString(bytes);
                 if (MessageReceived is not null) await MessageReceived(message);
