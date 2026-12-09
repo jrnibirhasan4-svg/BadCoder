@@ -8,6 +8,8 @@ import { isEmailBlocked } from "@/lib/blocklist";
 
 /** 256-bit cryptographically secure token, URL-safe (43 chars). */
 export const newShareToken = () => randomBytes(32).toString("base64url");
+/** Short public-facing identifier; the secret token remains the authorization key. */
+export const newShareSlug = () => randomBytes(5).toString("hex");
 
 export const SHARE_COOKIE_TTL = 60 * 60; // 1 hour
 
@@ -37,6 +39,7 @@ function verifyAccessCookie(value: string | undefined, token: string, pwHash: st
 export interface ShareRow {
   id: string;
   token: string;
+  slug: string | null;
   owner_id: string;
   resource_type: "file" | "text";
   file_id: string | null;
@@ -54,9 +57,15 @@ export interface ShareRow {
 const UNAVAILABLE = () => new HttpError(404, "This link is unavailable. It may have expired or been revoked.", "unavailable");
 
 export async function loadShare(token: string): Promise<ShareRow> {
-  if (!/^[A-Za-z0-9_-]{32,64}$/.test(token)) throw UNAVAILABLE();
+  const isToken = /^[A-Za-z0-9_-]{32,64}$/.test(token);
+  const isSlug = /^[a-z0-9][a-z0-9_-]{2,31}$/.test(token);
+  if (!isToken && !isSlug) throw UNAVAILABLE();
   const svc = serviceClient();
-  const { data: share } = await svc.from("shares").select("*").eq("token", token).maybeSingle();
+  let { data: share } = await svc.from("shares").select("*").eq("token", token).maybeSingle();
+  if (!share && isSlug) {
+    const result = await svc.from("shares").select("*").eq("slug", token).maybeSingle();
+    share = result.data;
+  }
   if (!share || share.revoked_at) throw UNAVAILABLE();
   if (share.expires_at && new Date(share.expires_at).getTime() <= Date.now()) throw UNAVAILABLE();
 
