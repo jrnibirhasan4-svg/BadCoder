@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Clock,
+  Bluetooth,
   FileText,
   FolderClosed,
   Files,
@@ -42,6 +43,7 @@ export const USER_NAV: NavItem[] = [
   { href: "/dashboard/documents", label: "Documents", icon: FileText },
   { href: "/dashboard/text", label: "Text Storage", icon: Type },
   { href: "/dashboard/nearby", label: "Nearby Share", icon: Wifi },
+  { href: "/dashboard/bluetooth", label: "Bluetooth Share", icon: Bluetooth },
   { href: "/dashboard/shared", label: "Shared", icon: Share2 },
   { href: "/dashboard/favorites", label: "Favorites", icon: Star },
   { href: "/dashboard/trash", label: "Trash", icon: Trash2 },
