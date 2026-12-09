@@ -1,3 +1,4 @@
+"use client";
 import { cn } from "@/lib/utils";
 import { useBranding } from "@/components/brand/branding";
 
@@ -21,12 +22,10 @@ export function LogoMark({ className, size = 32 }: { className?: string; size?: 
         </linearGradient>
       </defs>
       <rect width="32" height="32" rx="9" fill="url(#bc-g)" />
-      {/* cloud */}
       <path
         d="M10.2 21.2a4.1 4.1 0 0 1-.5-8.17 6.1 6.1 0 0 1 11.7.9 3.65 3.65 0 0 1 .4 7.27z"
         fill="#fff"
       />
-      {/* storage layers cut into the cloud */}
       <rect x="11" y="17.6" width="10" height="1.5" rx=".75" fill="url(#bc-g)" opacity=".9" />
       <rect x="13" y="20" width="6" height="1.5" rx=".75" fill="url(#bc-g)" opacity=".55" />
     </svg>
@@ -35,7 +34,7 @@ export function LogoMark({ className, size = 32 }: { className?: string; size?: 
 
 export function Logo({ className, size = 32, inverted = false }: { className?: string; size?: number; inverted?: boolean }) {
   const { name, logo } = useBranding();
-  const words = name.trim().split(/\s+/);
+  const words = name.trim().split(/\\s+/);
   const first = words.length > 1 ? words.slice(0, -1).join(" ") : "";
   const last = words[words.length - 1] || name;
   return (
