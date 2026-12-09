@@ -4,7 +4,7 @@ import { route, readJson, ok, HttpError, needUuid } from "@/lib/http";
 import { requireUser } from "@/lib/auth";
 import { rateLimit } from "@/lib/rate-limit";
 import { getSettings } from "@/lib/settings";
-import { newShareToken } from "@/lib/share-access";
+import { newShareSlug, newShareToken } from "@/lib/share-access";
 import { logActivity } from "@/lib/activity";
 
 export const GET = route(async () => {
@@ -12,7 +12,7 @@ export const GET = route(async () => {
   const { data, error } = await svc
     .from("shares")
     .select(
-      "id,token,resource_type,file_id,text_id,mode,allow_download,expires_at,revoked_at,view_count,download_count,created_at,files(name,ext,size_bytes),texts(title)",
+      "id,token,slug,resource_type,file_id,text_id,mode,allow_download,expires_at,revoked_at,view_count,download_count,created_at,files(name,ext,size_bytes),texts(title)",
     )
     .eq("owner_id", user.id)
     .order("created_at", { ascending: false })
@@ -26,6 +26,7 @@ const schema = z
     resourceType: z.enum(["file", "text"]),
     resourceId: z.string(),
     mode: z.enum(["public", "private"]),
+    slug: z.string().trim().toLowerCase().regex(/^[a-z0-9][a-z0-9_-]{2,31}$/, "Use 3–32 characters: lowercase letters, numbers, _ or -").optional(),
     password: z.string().max(128).optional(),
     allowDownload: z.boolean().default(true),
     expiresAt: z.string().datetime().nullable().optional(),
@@ -87,6 +88,7 @@ export const POST = route(async (req) => {
     .from("shares")
     .insert({
       token: newShareToken(),
+      slug: body.slug || newShareSlug(),
       owner_id: user.id,
       resource_type: body.resourceType,
       file_id: body.resourceType === "file" ? resourceId : null,
@@ -96,8 +98,9 @@ export const POST = route(async (req) => {
       allow_download: body.allowDownload,
       expires_at: body.expiresAt ?? null,
     })
-    .select("id,token,mode,expires_at,allow_download")
+    .select("id,token,slug,mode,expires_at,allow_download")
     .single();
+  if (error?.code === "23505") throw new HttpError(409, "That short link name is already in use. Choose another one.", "slug_taken");
   if (error) throw error;
 
   await logActivity(user.id, "share.create", {
