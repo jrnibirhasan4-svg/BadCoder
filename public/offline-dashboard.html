@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#070B1A"><title>BAD CODER — Offline Dashboard</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#080d1c;color:#f4f6ff}*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 15% 0%,#25234b 0,transparent 45%),#080d1c;min-height:100vh}
+header{height:68px;border-bottom:1px solid #28324b;background:#0c1324;display:flex;align-items:center;justify-content:space-between;padding:0 max(18px,calc((100vw - 1120px)/2))}
+.brand{font-weight:900;letter-spacing:.12em;color:#b4aaff}.pill{font-size:12px;border:1px solid #665b35;color:#f2cf77;padding:7px 11px;border-radius:99px}
+main{max-width:1120px;margin:32px auto;padding:0 18px}.intro{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap}
+h1{font-size:clamp(28px,4vw,38px);margin:0 0 7px}.muted{color:#a9b3ca;line-height:1.6}.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px;margin-top:24px}
+.card{background:#111a2d;border:1px solid #283550;border-radius:17px;padding:20px;min-width:0}.wide{grid-column:span 7}.narrow{grid-column:span 5}
+@media(max-width:760px){.wide,.narrow{grid-column:span 12}}
+h2{font-size:17px;margin:0 0 8px}label{display:block;color:#b7c0d5;font-size:12px;font-weight:700;margin:13px 0 7px}
+input,textarea{width:100%;background:#080f20;color:#fff;border:1px solid #35415f;border-radius:10px;padding:12px;font:inherit}
+textarea{min-height:145px;resize:vertical;line-height:1.5}
+button,.link{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:10px;background:#7567ec;color:white;padding:10px 14px;font-weight:750;text-decoration:none;cursor:pointer;margin:8px 6px 0 0}
+button.secondary,.link.secondary{background:#293650;color:#e7ebf7}button.danger{background:#642f43}
+.list{display:grid;gap:9px;margin-top:14px}.item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;background:#0b1324;border:1px solid #293550;border-radius:11px;min-width:0}
+.item-name{overflow-wrap:anywhere;font-size:14px}.item small{display:block;color:#9eabc5;margin-top:4px}
+.empty{color:#95a2bd;font-size:13px;padding:12px 0}.notice{font-size:12px;color:#aab5ce;line-height:1.65;margin-top:20px}
+footer{max-width:1120px;margin:0 auto;padding:0 18px 35px}.stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.stat{background:#0a1222;border:1px solid #283550;border-radius:10px;padding:9px 12px;color:#aab5ce;font-size:12px}
+</style></head>
+<body>
+<header><div class="brand">BAD CODER</div><div class="pill" id="net">OFFLINE MODE</div></header>
+<main>
+<div class="intro"><div><h1>Offline Dashboard</h1><div class="muted">ইন্টারনেট ছাড়াই এই PC-তে নোট ও ফাইল সংরক্ষণ করুন। পরে অনলাইনে ফিরে Cloud Dashboard ব্যবহার করতে পারবেন।</div></div><a class="link secondary" href="/offline.html">Nearby / Bluetooth Share</a></div>
+<div class="stats"><div class="stat" id="dbstatus">Local database: opening…</div><div class="stat" id="storage">Device storage: checking…</div><div class="stat">এই ডেটা শুধু এই Browser Profile-এ থাকে</div></div>
+<div class="grid">
+<section class="card wide"><h2>Quick Text / Notes</h2><div class="muted">লেখা লিখে Save করুন। নোট এই PC-তে থাকবে, ইন্টারনেট লাগবে না।</div>
+<label for="noteTitle">Title</label><input id="noteTitle" maxlength="120" placeholder="Note title">
+<label for="noteBody">Your text</label><textarea id="noteBody" placeholder="এখানে লিখুন…"></textarea>
+<button id="saveNote">Save note</button><button class="secondary" id="copyText">Copy text</button>
+<div class="list" id="notes"><div class="empty">No saved notes yet.</div></div></section>
+<section class="card narrow"><h2>Local File Vault</h2><div class="muted">ফাইল বেছে নিলে সেটি এই Browser-এর IndexedDB-তে সেভ হবে।</div>
+<label for="files">Choose files</label><input id="files" type="file" multiple>
+<button id="saveFiles">Save to this device</button><div class="list" id="fileList"><div class="empty">No local files yet.</div></div></section>
+<section class="card wide"><h2>Local Mode status</h2><p class="muted">এখানে তৈরি নোট ও ফাইল Cloud-এ আপলোড হয় না। Cloud-এর ফাইল, account settings, admin controls, shared links এবং server-side actions অফলাইনে পাওয়া যাবে না। অনলাইনে ফিরলে মূল Dashboard-এ গিয়ে Cloud ব্যবহার করুন।</p><button class="secondary" id="exportNotes">Export notes (.json)</button><button class="secondary" id="clearNotes">Clear all notes</button></section>
+<section class="card narrow"><h2>Quick access</h2><a class="link" href="/offline.html">Open Nearby Text Share</a><a class="link secondary" href="/dashboard">Try online Dashboard</a><p class="muted" style="font-size:12px;margin-top:14px">Nearby Share: দুই PC একই Wi-Fi/Hotspot-এ থাকতে হবে। Bluetooth Share: দুই PC-তেই Windows Companion চালু থাকতে হবে।</p></section>
+</div>
+<div class="notice">Offline mode-এ Local Notes ও Local File Vault browser storage-এ সেভ হয়। Browser data clear করলে এগুলো মুছে যেতে পারে। গুরুত্বপূর্ণ ফাইলের আলাদা backup রাখুন। এই পেজটি BAD CODER আগে online অবস্থায় খুলে Service Worker update হওয়ার পর offline-এ পাওয়া যাবে।</div>
+</main><footer class="muted" style="font-size:12px">BAD CODER · LOCAL MODE</footer>
+<script>
+(()=>{"use strict";
+const DB="badcoder-local-v1",VERSION=1;let db;
+const $=id=>document.getElementById(id);
+function status(s){$("dbstatus").textContent=s}
+function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB,VERSION);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains("notes"))d.createObjectStore("notes",{keyPath:"id"});if(!d.objectStoreNames.contains("files"))d.createObjectStore("files",{keyPath:"id"})};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+function all(store){return new Promise((resolve,reject)=>{const r=db.transaction(store).objectStore(store).getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error)})}
+function put(store,value){return new Promise((resolve,reject)=>{const t=db.transaction(store,"readwrite");t.objectStore(store).put(value);t.oncomplete=resolve;t.onerror=()=>reject(t.error)})}
+function remove(store,id){return new Promise((resolve,reject)=>{const t=db.transaction(store,"readwrite");t.objectStore(store).delete(id);t.oncomplete=resolve;t.onerror=()=>reject(t.error)})}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+const fmt=n=>n<1024?n+" B":n<1048576?(n/1024).toFixed(1)+" KB":(n/1048576).toFixed(1)+" MB";
+async function renderNotes(){const rows=(await all("notes")).sort((a,b)=>b.updated-a.updated);$("notes").innerHTML=rows.length?rows.map(n=>'<div class="item"><div class="item-name"><strong>'+esc(n.title||"Untitled")+'</strong><small>'+new Date(n.updated).toLocaleString()+' · '+esc((n.body||"").slice(0,90))+'</small></div><div><button class="secondary" data-copy="'+n.id+'">Copy</button><button class="danger" data-del="'+n.id+'">Delete</button></div></div>').join(''):'<div class="empty">No saved notes yet.</div>'}
+async function renderFiles(){const rows=(await all("files")).sort((a,b)=>b.created-a.created);$("fileList").innerHTML=rows.length?rows.map(f=>'<div class="item"><div class="item-name"><strong>'+esc(f.name)+'</strong><small>'+fmt(f.size)+' · '+new Date(f.created).toLocaleDateString()+'</small></div><div><button class="secondary" data-down="'+f.id+'">Save</button><button class="danger" data-filedel="'+f.id+'">Delete</button></div></div>').join(''):'<div class="empty">No local files yet.</div>'}
+async function refresh(){await renderNotes();await renderFiles();if(navigator.storage?.estimate){const e=await navigator.storage.estimate();$("storage").textContent="Storage used: "+fmt(e.usage||0)+" / "+fmt(e.quota||0)}}
+$("saveNote").onclick=async()=>{const body=$("noteBody").value;if(!body.trim())return alert("Write some text first.");await put("notes",{id:crypto.randomUUID(),title:$("noteTitle").value.trim()||"Untitled",body,updated:Date.now()});$("noteTitle").value="";$("noteBody").value="";await renderNotes();status("Local database: saved")};
+$("copyText").onclick=async()=>{try{await navigator.clipboard.writeText($("noteBody").value);status("Text copied")}catch{status("Clipboard unavailable — select and copy manually")}};
+$("saveFiles").onclick=async()=>{const files=[...$("files").files];if(!files.length)return alert("Choose at least one file.");try{for(const f of files)await put("files",{id:crypto.randomUUID(),name:f.name,type:f.type,size:f.size,blob:f,created:Date.now()});$("files").value="";await renderFiles();status(files.length+" file(s) saved locally")}catch(e){alert("Could not save files. Device storage may be full.")}};
+$("notes").onclick=async e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.del){await remove("notes",b.dataset.del);await renderNotes()}if(b.dataset.copy){const n=(await all("notes")).find(x=>x.id===b.dataset.copy);if(n)await navigator.clipboard.writeText(n.body)}};
+$("fileList").onclick=async e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.filedel){await remove("files",b.dataset.filedel);await renderFiles()}if(b.dataset.down){const f=(await all("files")).find(x=>x.id===b.dataset.down);if(f){const u=URL.createObjectURL(f.blob),a=document.createElement("a");a.href=u;a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)}}};
+$("exportNotes").onclick=async()=>{const data=await all("notes"),blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download="badcoder-notes-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)};
+$("clearNotes").onclick=async()=>{if(!confirm("Delete all local notes?"))return;const t=db.transaction("notes","readwrite");t.objectStore("notes").clear();t.oncomplete=renderNotes};
+function network(){const on=navigator.onLine;$("net").textContent=on?"ONLINE · LOCAL MODE":"OFFLINE MODE";$("net").style.borderColor=on?"#27674f":"#665b35";$("net").style.color=on?"#70e0ad":"#f2cf77"}
+window.addEventListener("online",network);window.addEventListener("offline",network);network();
+openDB().then(async d=>{db=d;status("Local database: ready");await refresh()}).catch(e=>{status("Local database error: "+(e.message||"unavailable"))});
+})();
+</script></body></html>
