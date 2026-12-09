@@ -1,7 +1,7 @@
-import { Archive, FileAudio, FileSpreadsheet, FileText, Image as ImageIcon, Presentation, File as FileIcon } from "lucide-react";
+import { Archive, FileAudio, FileSpreadsheet, FileText, Image as ImageIcon, Presentation, File as FileFallback } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const map: Record<string, { icon: typeof FileIcon; tone: string }> = {
+const map: Record<string, { icon: typeof FileFallback; tone: string }> = {
   pdf: { icon: FileText, tone: "bg-danger/12 text-danger" },
   doc: { icon: FileText, tone: "bg-brand/12 text-brand" },
   docx: { icon: FileText, tone: "bg-brand/12 text-brand" },
@@ -21,7 +21,7 @@ const map: Record<string, { icon: typeof FileIcon; tone: string }> = {
 };
 
 export function FileIcon({ ext, className, iconClass }: { ext: string; className?: string; iconClass?: string }) {
-  const m = map[ext.toLowerCase()] ?? { icon: FileIcon, tone: "bg-surface-2 text-muted" };
+  const m = map[ext.toLowerCase()] ?? { icon: FileFallback, tone: "bg-surface-2 text-muted" };
   const I = m.icon;
   return (
     <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-xl", m.tone, className)}>
