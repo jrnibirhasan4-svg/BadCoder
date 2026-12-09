@@ -12,6 +12,7 @@ import { cn, formatDate, siteUrl } from "@/lib/utils";
 interface Row {
   id: string;
   token: string;
+  slug: string;
   resource_type: "file" | "text";
   mode: "public" | "private";
   allow_download: boolean;
@@ -93,7 +94,7 @@ export default function SharedPage() {
           {visible.map((r) => {
             const st = status(r);
             const name = r.resource_type === "file" ? r.files?.name : r.texts?.title;
-            const url = `${siteUrl()}/s/${r.token}`;
+            const url = `${siteUrl()}/s/${r.slug}`;
             return (
               <li key={r.id} className={cn("flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4", st.label !== "Active" && "opacity-70")}>
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand/10 text-brand">
