@@ -33,6 +33,14 @@ export default function BluetoothShare() {
       const data = await response.json() as { ready: boolean; connected: boolean };
       setAgentReady(data.ready);
       setConnected(data.connected);
+      // The other PC may initiate the RFCOMM connection. In that case this
+      // dashboard must still attach its local WebSocket to receive messages.
+      if (data.connected && (!socket.current || socket.current.readyState === WebSocket.CLOSED)) {
+        openSocket();
+      } else if (!data.connected && socket.current) {
+        socket.current.close();
+        socket.current = null;
+      }
       setError("");
     } catch {
       setAgentReady(false);
