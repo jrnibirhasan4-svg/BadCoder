@@ -25,6 +25,9 @@ function waitForIceGathering(pc: RTCPeerConnection): Promise<void> {
 }
 
 function makeCode(signal: RTCSessionDescriptionInit): string {
+  if ((signal.type !== "offer" && signal.type !== "answer") || !signal.sdp) {
+    throw new Error("Connection code তৈরি করা যায়নি।");
+  }
   return JSON.stringify({ type: signal.type, sdp: signal.sdp } satisfies Signal);
 }
 
