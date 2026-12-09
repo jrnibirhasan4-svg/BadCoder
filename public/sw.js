@@ -1,4 +1,4 @@
-const CACHE_NAME = "badcoder-offline-v2";
+const CACHE_NAME = "badcoder-offline-v3";
 const OFFLINE_URL = "/offline.html";
 const PRECACHE_URLS = [OFFLINE_URL, "/pwa-icon.svg"];
 const MAX_RUNTIME_ENTRIES = 180;
@@ -36,12 +36,6 @@ function isExcluded(url) {
     url.pathname.startsWith("/_next/image");
 }
 
-function normalizedFlightRequest(request) {
-  const url = new URL(request.url);
-  url.searchParams.delete("_rsc");
-  return new Request(url.toString(), { method: "GET", credentials: "same-origin" });
-}
-
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET" || !isSameOrigin(request)) return;
@@ -49,22 +43,29 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (isExcluded(url)) return;
 
+  // Never cache Next.js React Server Component / Flight responses.
+  // They can be mistaken for document navigations and displayed as raw text.
+  const isFlight = request.headers.get("RSC") === "1" ||
+    request.headers.get("Accept")?.includes("text/x-component") ||
+    url.searchParams.has("_rsc");
+
+  if (isFlight) {
+    event.respondWith(fetch(request));
+    return;
+  }
+
   const isNavigation = request.mode === "navigate";
   const isStatic = url.pathname.startsWith("/_next/static/") ||
     url.pathname === "/pwa-icon.svg" ||
     url.pathname.startsWith("/fonts/");
-
-  // Next.js App Router may request React Server Component (Flight) payloads
-  // during client-side navigation. Cache the latest payload by pathname so
-  // the same visited route can be reopened without a network connection.
-  const isFlight = request.headers.get("RSC") === "1" || url.searchParams.has("_rsc");
 
   if (isNavigation) {
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       try {
         const response = await fetch(request);
-        if (response && response.ok && response.type !== "opaque") {
+        const contentType = response.headers.get("content-type") || "";
+        if (response && response.ok && response.type !== "opaque" && contentType.includes("text/html")) {
           await cache.put(request, response.clone());
           await trimCache(cache, 35);
         }
@@ -72,8 +73,7 @@ self.addEventListener("fetch", (event) => {
       } catch {
         const exact = await cache.match(request);
         if (exact) return exact;
-        const nearby = await cache.match(new URL("/dashboard/nearby", self.location.origin).toString());
-        return nearby || (await cache.match(OFFLINE_URL));
+        return (await cache.match(OFFLINE_URL)) || Response.error();
       }
     })());
     return;
@@ -90,24 +90,6 @@ self.addEventListener("fetch", (event) => {
         await trimCache(cache);
       }
       return response;
-    })());
-    return;
-  }
-
-  if (isFlight) {
-    event.respondWith((async () => {
-      const cache = await caches.open(CACHE_NAME);
-      const key = normalizedFlightRequest(request);
-      try {
-        const response = await fetch(request);
-        if (response && response.ok && response.type !== "opaque") {
-          await cache.put(key, response.clone());
-          await trimCache(cache, 60);
-        }
-        return response;
-      } catch {
-        return (await cache.match(key)) || Response.error();
-      }
     })());
     return;
   }
