@@ -13,6 +13,7 @@ import { cn, formatDate, siteUrl } from "@/lib/utils";
 interface ShareRow {
   id: string;
   token: string;
+  slug: string;
   resource_type: "file" | "text";
   file_id: string | null;
   text_id: string | null;
@@ -85,6 +86,7 @@ export function ShareDialog({
   const confirm = useConfirm();
   const [mode, setMode] = React.useState<"public" | "private">("public");
   const [password, setPassword] = React.useState("");
+  const [slug, setSlug] = React.useState("");
   const [allowDownload, setAllowDownload] = React.useState(true);
   const [expiry, setExpiry] = React.useState(0);
   const [busy, setBusy] = React.useState(false);
@@ -113,6 +115,7 @@ export function ShareDialog({
     if (open) {
       setMode("public");
       setPassword("");
+      setSlug("");
       setAllowDownload(true);
       setExpiry(0);
       setError("");
@@ -121,7 +124,7 @@ export function ShareDialog({
     }
   }, [open, load]);
 
-  const urlFor = (token: string) => `${siteUrl()}/s/${token}`;
+  const urlFor = (shortName: string) => `${siteUrl()}/s/${shortName}`;
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
@@ -129,19 +132,21 @@ export function ShareDialog({
     setError("");
     try {
       const ms = EXPIRY[expiry].ms;
-      const r = await api<{ share: { token: string } }>("/api/shares", {
+      const r = await api<{ share: { token: string; slug: string } }>("/api/shares", {
         method: "POST",
         body: {
           resourceType,
           resourceId,
           mode,
+          slug: slug.trim().toLowerCase() || undefined,
           password: mode === "private" ? password : undefined,
           allowDownload,
           expiresAt: ms ? new Date(Date.now() + ms).toISOString() : null,
         },
       });
-      setCreated(urlFor(r.share.token));
+      setCreated(urlFor(r.share.slug));
       setPassword("");
+      setSlug("");
       load();
     } catch (err) {
       setError((err as Error).message);
@@ -161,7 +166,7 @@ export function ShareDialog({
     try {
       await api(`/api/shares/${s.id}`, { method: "DELETE" });
       toast.success("Link revoked");
-      if (created && created.endsWith(s.token)) setCreated(null);
+      if (created && created.endsWith(s.slug)) setCreated(null);
       load();
     } catch (err) {
       toast.error("Could not revoke link", (err as Error).message);
@@ -203,6 +208,12 @@ export function ShareDialog({
                 <span className="block text-xs text-muted">{o.d}</span>
               </button>
             ))}
+          </div>
+
+          <div>
+            <Label htmlFor="share-slug">Short link name</Label>
+            <Input id="share-slug" value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 32))} placeholder="e.g. nibir1" maxLength={32} />
+            <p className="mt-1 text-xs text-muted">Your link will look like /s/{slug || "your-name"}. Leave blank to generate one automatically.</p>
           </div>
 
           {mode === "private" && (
@@ -255,9 +266,9 @@ export function ShareDialog({
                     <Badge tone={s.mode === "private" ? "warning" : "brand"}>{s.mode === "private" ? "Private" : "Public"}</Badge>
                     <span className="text-xs text-muted">{s.expires_at ? `Expires ${formatDate(s.expires_at, true)}` : "No expiry"}</span>
                   </div>
-                  <p className="mt-1 truncate font-mono text-xs text-muted">{urlFor(s.token)}</p>
+                  <p className="mt-1 truncate font-mono text-xs text-muted">{urlFor(s.slug)}</p>
                 </div>
-                <CopyButton text={urlFor(s.token)} />
+                <CopyButton text={urlFor(s.slug)} />
                 <button
                   onClick={() => revoke(s)}
                   aria-label="Revoke link"
