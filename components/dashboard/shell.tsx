@@ -18,6 +18,7 @@ import {
   Trash2,
   Type,
   Upload,
+  Wifi,
   X,
 } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
@@ -40,6 +41,7 @@ export const USER_NAV: NavItem[] = [
   { href: "/dashboard/images", label: "Images", icon: ImageIcon },
   { href: "/dashboard/documents", label: "Documents", icon: FileText },
   { href: "/dashboard/text", label: "Text Storage", icon: Type },
+  { href: "/dashboard/nearby", label: "Nearby Share", icon: Wifi },
   { href: "/dashboard/shared", label: "Shared", icon: Share2 },
   { href: "/dashboard/favorites", label: "Favorites", icon: Star },
   { href: "/dashboard/trash", label: "Trash", icon: Trash2 },
