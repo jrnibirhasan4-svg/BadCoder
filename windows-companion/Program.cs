@@ -7,7 +7,6 @@ using Windows.Devices.Bluetooth.Rfcomm;
 using Windows.Networking.Sockets;
 using Windows.Storage.Streams;
 
-const string ServiceGuid = "7D6A4C21-9C3E-4F67-9B12-6BADC0DE4783";
 const int Port = 47831;
 var bluetooth = new BluetoothBridge();
 var sockets = new ConcurrentDictionary<Guid, WebSocket>();
@@ -142,7 +141,7 @@ record SendRequest(string Text);
 
 sealed class BluetoothBridge
 {
-    private static readonly Guid ServiceId = Guid.Parse(ServiceGuid);
+    private static readonly Guid ServiceId = Guid.Parse("7D6A4C21-9C3E-4F67-9B12-6BADC0DE4783");
     private RfcommServiceProvider? _provider;
     private StreamSocketListener? _listener;
     private StreamSocket? _socket;
