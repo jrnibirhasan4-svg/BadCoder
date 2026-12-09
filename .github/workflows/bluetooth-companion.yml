@@ -1,0 +1,26 @@
+name: Build Bluetooth Companion
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "windows-companion/**"
+      - ".github/workflows/bluetooth-companion.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Publish self-contained Windows x64 app
+        run: dotnet publish windows-companion/BadCoder.BluetoothCompanion.csproj -c Release -r win-x64 --self-contained true -o windows-companion/publish
+      - name: Upload companion executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: badcoder-bluetooth-companion-win-x64
+          path: windows-companion/publish/
+          if-no-files-found: error
