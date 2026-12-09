@@ -81,11 +81,12 @@ export function UploadProvider({ children }: { children: React.ReactNode }) {
           update(item.id, { status: "done", progress: 100 });
           notifyFilesChanged();
         })
-        .catch((e: Error) => {
+        .catch((e: unknown) => {
+          const message = e instanceof Error ? e.message : String(e);
           if (isCancelled(e)) update(item.id, { status: "cancelled" });
           else {
-            update(item.id, { status: "error", error: e.message });
-            toast.error(`Could not upload ${item.file.name}`, e.message);
+            update(item.id, { status: "error", error: message });
+            toast.error(`Could not upload ${item.file.name}`, message);
           }
         })
         .finally(() => handles.current.delete(item.id));
