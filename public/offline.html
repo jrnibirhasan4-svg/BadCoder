@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#070B1A">
+<title>BadCoder — Offline Nearby Share</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#070b1a;color:#f5f7ff}
+*{box-sizing:border-box}body{margin:0;padding:28px 16px;background:radial-gradient(circle at 50% -10%,#25234b,#070b1a 55%);min-height:100vh}
+main{max-width:900px;margin:auto}.brand{font-weight:800;letter-spacing:.12em;color:#a99fff;font-size:13px}
+h1{font-size:clamp(28px,5vw,42px);margin:12px 0 8px}.sub{color:#aab2ca;line-height:1.6;max-width:680px}
+.status,.panel,.notice{border:1px solid #29314b;background:#10172a;border-radius:16px;padding:18px;margin-top:18px}
+.status{display:flex;align-items:center;gap:12px}.dot{width:10px;height:10px;border-radius:50%;background:#f5b942}.dot.on{background:#45d49a}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin-top:16px}
+h2{font-size:17px;margin:0 0 8px}p{line-height:1.55}label{display:block;font-size:12px;color:#aab2ca;font-weight:700;margin:12px 0 7px}
+textarea{width:100%;min-height:120px;background:#080e1c;border:1px solid #34405e;border-radius:10px;color:#f5f7ff;padding:12px;resize:vertical;font:12px ui-monospace,monospace}
+input{width:100%;background:#080e1c;border:1px solid #34405e;border-radius:10px;color:#fff;padding:12px}
+button{border:0;border-radius:10px;padding:11px 15px;background:#7667ef;color:white;font-weight:700;cursor:pointer;margin:8px 6px 0 0}
+button.secondary{background:#29334e}button:disabled{opacity:.45;cursor:not-allowed}
+#error{color:#ff9b9b}.chat{min-height:180px;max-height:340px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.msg{padding:10px 13px;border-radius:13px;background:#26314b;max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere}.mine{align-self:flex-end;background:#6558d8}
+.notice{font-size:12px;color:#aab2ca;line-height:1.6}
+</style>
+</head>
+<body><main>
+<div class="brand">BADCODER · OFFLINE MODE</div>
+<h1>Nearby Text Share</h1>
+<p class="sub">ইন্টারনেট ছাড়াই একই Wi-Fi বা Hotspot-এ থাকা দুই PC-র মধ্যে সরাসরি text share করুন। এই offline page-টি BadCoder app আগে online থাকা অবস্থায় load/cache হওয়ার পর কাজ করবে।</p>
+<div class="status"><span id="dot" class="dot"></span><div><strong id="state">Not connected</strong><div class="sub" style="font-size:12px">Keep this page open on both PCs while sharing.</div></div></div>
+<div class="grid">
+<section class="panel"><h2>PC 1 — Create connection</h2><p class="sub">Offer তৈরি করে অন্য PC-তে পাঠান।</p>
+<button id="create">Create Offer Code</button>
+<label>OFFER CODE</label><textarea id="offer" readonly placeholder="Offer code will appear here"></textarea><button class="secondary" id="copyOffer">Copy Offer</button>
+<label>PC 2-এর Reply Code</label><textarea id="answerIn" placeholder="Paste Reply Code here"></textarea><button id="finish">Complete Pairing</button>
+</section>
+<section class="panel"><h2>PC 2 — Join connection</h2><p class="sub">PC 1-এর Offer paste করে Reply তৈরি করুন।</p>
+<label>PC 1-এর Offer Code</label><textarea id="offerIn" placeholder="Paste Offer Code here"></textarea><button id="join">Generate Reply Code</button>
+<label>REPLY CODE</label><textarea id="answer" readonly placeholder="Reply code will appear here"></textarea><button class="secondary" id="copyAnswer">Copy Reply</button>
+</section></div>
+<div id="error" role="alert" style="margin-top:12px"></div>
+<section class="panel"><h2>Local chat</h2><div id="chat" class="chat"></div><label>Your message</label><input id="message" placeholder="Write a message..." autocomplete="off"><button id="send" disabled>Send</button><button class="secondary" id="reset">Reset connection</button></section>
+<div class="notice">Connection uses WebRTC DataChannel with no external STUN/TURN server. Both PCs must be on the same reachable local network. Router client isolation or Windows Firewall may block pairing. This page does not sync or store messages in the cloud. Offline availability requires opening BadCoder online at least once after this update so the service worker can cache the offline page.</div>
+</main>
+<script>
+(() => {
+let pc=null,channel=null,id=0;
+const $=s=>document.getElementById(s);
+const setState=(s,on=false)=>{$("state").textContent=s;$("dot").className=on?"dot on":"dot";$("send").disabled=!on};
+const error=s=>$("error").textContent=s||"";
+const waitIce=peer=>new Promise(resolve=>{if(peer.iceGatheringState==="complete")return resolve();let done=()=>{peer.removeEventListener("icegatheringstatechange",check);resolve()};let check=()=>{if(peer.iceGatheringState==="complete")done()};peer.addEventListener("icegatheringstatechange",check);setTimeout(done,15000)});
+const code=s=>JSON.stringify({type:s.type,sdp:s.sdp});
+const read=(v,type)=>{const x=JSON.parse(v);if(x.type!==type||typeof x.sdp!=="string"||!x.sdp.includes("v=0"))throw Error("সঠিক "+(type==="offer"?"Offer":"Reply")+" Code দিন।");return {type:x.type,sdp:x.sdp}};
+function newPeer(){channel?.close();pc?.close();pc=new RTCPeerConnection({iceServers:[]});pc.onconnectionstatechange=()=>{if(pc.connectionState==="failed"){setState("Could not connect");error("দুই PC একই Wi-Fi/Hotspot-এ আছে কি না দেখুন। Router isolation বা Firewall পরীক্ষা করুন।")}if(pc.connectionState==="disconnected")setState("Connection interrupted")};return pc}
+function bind(ch){channel=ch;ch.onopen=()=>{setState("Connected — ready to share",true);error("")};ch.onclose=()=>setState("Connection closed");ch.onerror=()=>error("Connection-এ সমস্যা হয়েছে।");ch.onmessage=e=>add(e.data,false)}
+function add(text,mine){const d=document.createElement("div");d.className="msg"+(mine?" mine":"");d.textContent=text;$("chat").append(d);$("chat").scrollTop=$("chat").scrollHeight}
+$("create").onclick=async()=>{try{error("");setState("Preparing Offer Code…");const p=newPeer();bind(p.createDataChannel("badcoder-text",{ordered:true}));await p.setLocalDescription(await p.createOffer());await waitIce(p);$("offer").value=code(p.localDescription);setState("Offer ready — send it to PC 2")}catch(e){error(e.message||"Offer তৈরি করা যায়নি");setState("Could not prepare connection")}};
+$("join").onclick=async()=>{try{error("");setState("Reading Offer…");const offer=read($("offerIn").value.trim(),"offer"),p=newPeer();p.ondatachannel=e=>bind(e.channel);await p.setRemoteDescription(offer);await p.setLocalDescription(await p.createAnswer());await waitIce(p);$("answer").value=code(p.localDescription);setState("Reply ready — send it to PC 1")}catch(e){error(e.message||"Offer গ্রহণ করা যায়নি");setState("Could not join")}};
+$("finish").onclick=async()=>{try{error("");if(!pc)throw Error("আগে PC 1-এ Create Offer চাপুন");await pc.setRemoteDescription(read($("answerIn").value.trim(),"answer"));setState("Connecting… keep this page open")}catch(e){error(e.message||"Pairing শেষ করা যায়নি")}};
+$("copyOffer").onclick=()=>navigator.clipboard.writeText($("offer").value).catch(()=>error("Code manually copy করুন"));
+$("copyAnswer").onclick=()=>navigator.clipboard.writeText($("answer").value).catch(()=>error("Code manually copy করুন"));
+function send(){const value=$("message").value.trim();if(!value||!channel||channel.readyState!=="open")return;channel.send(value);add(value,true);$("message").value=""}
+$("send").onclick=send;$("message").addEventListener("keydown",e=>{if(e.key==="Enter")send()});
+$("reset").onclick=()=>{channel?.close();pc?.close();pc=null;channel=null;$("offer").value=$("answer").value=$("offerIn").value=$("answerIn").value=$("message").value="";$("chat").replaceChildren();error("");setState("Not connected")};
+})();
+</script></body></html>
