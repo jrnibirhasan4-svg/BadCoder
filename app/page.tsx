@@ -6,7 +6,7 @@ import {
   FileText,
   FolderTree,
   Globe,
-  UserLock,
+  Lock,
   KeyRound,
   Gauge,
   ShieldCheck,
@@ -37,7 +37,7 @@ const features = [
   { icon: FileText, title: "Text Storage", text: "A distraction-free editor with auto-save. Every note gets its own identifier and shareable link." },
   { icon: FolderTree, title: "Smart File Management", text: "Folders, search, sorting, filters, favorites, bulk actions and a built-in preview." },
   { icon: Globe, title: "Public File Sharing", text: "Create a link anyone can open. Choose whether downloads are allowed and when it expires." },
-  { icon: UserLock, title: "Private File Sharing", text: "Restrict a link behind a password, with an optional expiry date." },
+  { icon: Lock, title: "Private File Sharing", text: "Restrict a link behind a password, with an optional expiry date." },
   { icon: KeyRound, title: "Password Protected Links", text: "Passwords are hashed, attempts are rate-limited and access is verified on the server." },
   { icon: Gauge, title: "Custom Storage Management", text: "Administrators assign an individual storage limit to every account, enforced on the backend." },
 ];
