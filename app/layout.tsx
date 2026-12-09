@@ -5,6 +5,7 @@ import { ToastProvider } from "@/components/ui/toast";
 import { ConfirmProvider } from "@/components/ui/modal";
 import { BrandingProvider } from "@/components/brand/branding";
 import { getSettings, publicBranding } from "@/lib/settings";
+import { PwaRegister } from "@/components/pwa-register";
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const rgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -49,6 +50,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {css && <style dangerouslySetInnerHTML={{ __html: css }} />}
       </head>
       <body>
+        <PwaRegister />
         <BrandingProvider value={{ name: b.name, logo: b.logo }}>
           <ToastProvider>
             <ConfirmProvider>{children}</ConfirmProvider>
