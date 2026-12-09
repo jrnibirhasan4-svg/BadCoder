@@ -40,6 +40,18 @@ button.secondary{background:#29334e}button:disabled{opacity:.45;cursor:not-allow
 </section></div>
 <div id="error" role="alert" style="margin-top:12px"></div>
 <section class="panel"><h2>Local chat</h2><div id="chat" class="chat"></div><label>Your message</label><input id="message" placeholder="Write a message..." autocomplete="off"><button id="send" disabled>Send</button><button class="secondary" id="reset">Reset connection</button></section>
+<section class="panel" id="bluetoothPanel">
+<h2>Bluetooth Share — Windows Companion</h2>
+<p class="sub">Bluetooth Classic দিয়ে Internet ছাড়াই Text পাঠাতে দুই PC-তেই Windows Companion চালু থাকতে হবে।</p>
+<div class="status"><span id="btDot" class="dot"></span><div><strong id="btState">Companion not checked</strong><div class="sub" style="font-size:12px">127.0.0.1:47831</div></div></div>
+<button id="btCheck">Check Companion</button><button id="btScan" class="secondary">Scan Bluetooth Devices</button>
+<label>AVAILABLE PC</label><select id="btDevices" style="width:100%;background:#080e1c;border:1px solid #34405e;border-radius:10px;color:#fff;padding:12px"><option value="">Scan first</option></select>
+<button id="btConnect" disabled>Connect</button><button id="btDisconnect" class="secondary">Disconnect</button>
+<div id="btError" role="alert" style="color:#ff9b9b;margin-top:10px"></div>
+<div id="btChat" class="chat" style="margin-top:14px"></div>
+<label>Bluetooth message</label><input id="btMessage" placeholder="Write a message..." autocomplete="off">
+<button id="btSend" disabled>Send via Bluetooth</button>
+</section>
 <div class="notice">Connection uses WebRTC DataChannel with no external STUN/TURN server. Both PCs must be on the same reachable local network. Router client isolation or Windows Firewall may block pairing. This page does not sync or store messages in the cloud. Offline availability requires opening BadCoder online at least once after this update so the service worker can cache the offline page.</div>
 </main>
 <script>
@@ -62,5 +74,21 @@ $("copyAnswer").onclick=()=>navigator.clipboard.writeText($("answer").value).cat
 function send(){const value=$("message").value.trim();if(!value||!channel||channel.readyState!=="open")return;channel.send(value);add(value,true);$("message").value=""}
 $("send").onclick=send;$("message").addEventListener("keydown",e=>{if(e.key==="Enter")send()});
 $("reset").onclick=()=>{channel?.close();pc?.close();pc=null;channel=null;$("offer").value=$("answer").value=$("offerIn").value=$("answerIn").value=$("message").value="";$("chat").replaceChildren();error("");setState("Not connected")};
+
+const BT="http://127.0.0.1:47831";let btSocket=null,btConnected=false;
+const bt=id=>document.getElementById("bt"+id);
+function btState(s,on=false){bt("State").textContent=s;bt("Dot").className=on?"dot on":"dot";bt("Send").disabled=!on;bt("Connect").disabled=!bt("Devices").value}
+function btError(s){bt("Error").textContent=s||""}
+function btAdd(text,mine){const d=document.createElement("div");d.className="msg"+(mine?" mine":"");d.textContent=text;bt("Chat").append(d);bt("Chat").scrollTop=bt("Chat").scrollHeight}
+async function btCheck(){try{const r=await fetch(BT+"/api/status",{cache:"no-store"});if(!r.ok)throw Error();const d=await r.json();btState(d.connected?"Bluetooth connected":"Companion ready",!!d.connected);btConnected=!!d.connected;if(btConnected&&!btSocket)btOpenSocket();btError("")}catch{btConnected=false;btState("Companion not detected");btError("Windows Companion চালু আছে কি না দেখুন।")}}
+async function btScan(){btError("");try{const r=await fetch(BT+"/api/devices");if(!r.ok)throw Error();const d=await r.json();const s=bt("Devices");s.replaceChildren();(d.devices||[]).forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.name;s.append(o)});if(!s.options.length){const o=document.createElement("option");o.textContent="No compatible PC found";o.value="";s.append(o)}bt("Connect").disabled=!s.value}catch{btError("Bluetooth scan failed. দুই PC-তেই Companion চালু ও Bluetooth On রাখুন।")}}
+function btOpenSocket(){btSocket?.close();btSocket=new WebSocket("ws://127.0.0.1:47831/ws");btSocket.onmessage=e=>{try{const p=JSON.parse(String(e.data));if(p.type==="message"&&p.text)btAdd(p.text,false);if(p.type==="status"){btConnected=!!p.connected;btState(btConnected?"Bluetooth connected":"Disconnected",btConnected)}}catch{}};btSocket.onclose=()=>{btConnected=false;btState("Bluetooth disconnected")};btSocket.onerror=()=>btError("Local Bluetooth WebSocket পাওয়া যায়নি।")}
+bt("Check").onclick=btCheck;bt("Scan").onclick=btScan;bt("Devices").onchange=()=>bt("Connect").disabled=!bt("Devices").value;
+bt("Connect").onclick=async()=>{try{const r=await fetch(BT+"/api/connect",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({deviceId:bt("Devices").value})});const d=await r.json();if(!r.ok||!d.connected)throw Error(d.error||"Connection failed");btConnected=true;btOpenSocket();btState("Bluetooth connected",true);btError("")}catch(e){btError(e.message||"Bluetooth connection failed")}};
+bt("Disconnect").onclick=async()=>{try{await fetch(BT+"/api/disconnect",{method:"POST"})}catch{}btSocket?.close();btSocket=null;btConnected=false;btState("Disconnected")};
+bt("Send").onclick=async()=>{const v=bt("Message").value.trim();if(!v)return;try{const r=await fetch(BT+"/api/send",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:v})});if(!r.ok)throw Error();btAdd(v,true);bt("Message").value=""}catch{btError("Message পাঠানো যায়নি। Bluetooth connection পরীক্ষা করুন।")}};
+bt("Message").addEventListener("keydown",e=>{if(e.key==="Enter"&&!bt("Send").disabled)bt("Send").click()});
+void btCheck();setInterval(()=>void btCheck(),8000);
+
 })();
 </script></body></html>
